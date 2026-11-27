@@ -4,6 +4,8 @@ var Theme = (() => {
   const palettes = new Map(JSON.parse(root.dataset.themes).map(preset => [preset.id, preset]));
   const modes = ['system', 'light', 'dark'];
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let colorFadeTimer;
   const fonts = root.dataset.fonts.split(' ');
   const fontAliases = new Map([['wobble', 'sans'], ['fangsong', 'marker'], ['system', 'wenkai']]);
   const fontStylesheets = JSON.parse(root.dataset.fontStylesheets ?? '[]');
@@ -149,11 +151,20 @@ var Theme = (() => {
     else window.setTimeout(warmWhenReady, 250);
   }
 
+  // Fade colors only while the palette changes, so hover feedback stays instant.
+  function fadeColors() {
+    if (reducedMotion.matches) return;
+    clearTimeout(colorFadeTimer);
+    root.dataset.colorFade = '';
+    colorFadeTimer = setTimeout(() => delete root.dataset.colorFade, 300);
+  }
+
   function apply() {
     const { theme: paletteId, mode, font } = preferences;
     const scheme = mode === 'system' ? (systemDark.matches ? 'dark' : 'light') : mode;
     const background = palettes.get(paletteId)[scheme];
     const previousScheme = root.dataset.colorScheme;
+    if (document.readyState !== 'loading' && root.dataset.background !== background.id) fadeColors();
     root.dataset.appearanceTheme = paletteId;
     root.dataset.appearanceMode = mode;
     root.dataset.background = background.id;
